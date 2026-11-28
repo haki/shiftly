@@ -35,7 +35,7 @@ go get github.com/haki/shiftly/winapi
 
 ## Todo
 
-- [ ] Print the active window title when it changes
+- [x] Print the active window title when it changes
 - [ ] Get the program name (exe) of the window
 - [ ] Add idle time (how long since the last key press or mouse move)
 - [ ] Save samples to a file, one file per day
