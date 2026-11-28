@@ -15,16 +15,14 @@ var (
 	procGetWindowTextW       = user32DLL.NewProc("GetWindowTextW")
 )
 
-// GetActiveWindowTitle returns the title of the window in front
-// It returns an empty string if there is no such window.
-func GetActiveWindowTitle() (string, error) {
-	hwnd, _, _ := procGetForegroundWindow.Call()
+// Window is the window in front at one moment.
+type Window struct {
+	Title string
+	// Exe is the program file name, like "Code.exe"
+	Exe string
+}
 
-	// No window in front, e.g. on the lock screen. Not an error.
-	if hwnd == 0 {
-		return "", nil
-	}
-
+func windowTitle(hwnd uintptr) (string, error) {
 	length, _, _ := procGetWindowTextLengthW.Call(hwnd)
 
 	if length == 0 {
@@ -41,4 +39,25 @@ func GetActiveWindowTitle() (string, error) {
 	}
 
 	return windows.UTF16ToString(buf), nil
+}
+
+// ActiveWindow returns the window in front
+// It returns an empty Window if there is none, e.g. one the lock screen
+func ActiveWindow() (Window, error) {
+	hwnd, _, _ := procGetForegroundWindow.Call()
+	if hwnd == 0 {
+		return Window{}, nil
+	}
+
+	title, err := windowTitle(hwnd)
+	if err != nil {
+		return Window{}, err
+	}
+
+	exe, err := windowExe(hwnd)
+	if err != nil {
+		return Window{}, err
+	}
+
+	return Window{Title: title, Exe: exe}, nil
 }

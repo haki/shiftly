@@ -8,24 +8,24 @@ import (
 )
 
 func main() {
-	var last string
+	var last winapi.Window
 
 	for {
 		time.Sleep(2 * time.Second)
 
-		title, err := winapi.GetActiveWindowTitle()
+		w, err := winapi.ActiveWindow()
 
 		if err != nil {
-			fmt.Println("GetActiveWindowTitle error:", err)
+			fmt.Println("ActiveWindow error:", err)
 			continue
 		}
 
-		if title == last {
+		if w == last {
 			continue
 		}
 
 		now := time.Now().Format("15:04:05")
-		fmt.Println("%s %s", now, title)
-		last = title
+		fmt.Printf("%s %-15s %s\n", now, w.Exe, w.Title)
+		last = w
 	}
 }
