@@ -5,9 +5,9 @@ import "time"
 
 // Sample is what the user was doing at one moment
 type Sample struct {
-	Time  time.Time
-	Exe   string
-	Title string
+	Time  time.Time `json:"time"`
+	Exe   string    `json:"exe"`
+	Title string    `json:"title"`
 	// Idle is the time since the last key press or mouse move
-	Idle time.Duration
+	Idle time.Duration `json:"idle_ns"`
 }

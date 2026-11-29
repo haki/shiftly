@@ -37,8 +37,8 @@ go get github.com/haki/shiftly/winapi
 
 - [x] Print the active window title when it changes
 - [x] Get the program name (exe) of the window
-- [ ] Add idle time (how long since the last key press or mouse move)
-- [ ] Save samples to a file, one file per day
+- [x] Add idle time (how long since the last key press or mouse move)
+- [x] Save samples to a file, one file per day
 - [ ] Mark windows as work or break using `rules.json`
 - [ ] Turn samples into time blocks
 - [ ] `shiftly today` and `shiftly week` reports
