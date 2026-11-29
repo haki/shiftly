@@ -4,14 +4,15 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/haki/shiftly/internal/activity"
 	"github.com/haki/shiftly/winapi"
 )
 
-func main() {
-	var last winapi.Window
+const sampleInterval = 2 * time.Second
 
+func main() {
 	for {
-		time.Sleep(2 * time.Second)
+		time.Sleep(sampleInterval)
 
 		w, err := winapi.ActiveWindow()
 
@@ -20,12 +21,21 @@ func main() {
 			continue
 		}
 
-		if w == last {
+		idleTime, err := winapi.IdleTime()
+
+		if err != nil {
+			fmt.Println("IdleTime error:", err)
 			continue
 		}
 
-		now := time.Now().Format("15:04:05")
-		fmt.Printf("%s %-15s %s\n", now, w.Exe, w.Title)
-		last = w
+		s := activity.Sample{
+			Time: time.Now(),
+			Exe: w.Exe,
+			Title: w.Title,
+			Idle: idleTime,
+		}
+
+		fmt.Printf("%s %-15s idle %-6v %s\n", s.Time.Format("15:04:05"), s.Exe, s.Idle.Round(time.Second), s.Title)
+
 	}
 }
