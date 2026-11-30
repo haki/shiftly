@@ -3,32 +3,36 @@ package main
 import (
 	"fmt"
 	"log"
+	"os"
 	"path/filepath"
 	"time"
 
 	"github.com/haki/shiftly/internal/activity"
 	"github.com/haki/shiftly/internal/classify"
+	"github.com/haki/shiftly/internal/report"
 	"github.com/haki/shiftly/internal/store"
 	"github.com/haki/shiftly/winapi"
 )
 
 const sampleInterval = 15 * time.Second
 
-func main() {
-	dir, err := store.DefaultDir()
+func today(st *store.Store, rules classify.Rules) {
+	samples, err := st.Day(time.Now())
 	if err != nil {
-		log.Fatalf("data folder: %v", err)
+		log.Fatalf("error getting day: %v", err)
 	}
 
-	st := store.New(dir)
-	rules, err := classify.Load(filepath.Join(dir, "rules.json"))
+	blocks := report.Blocks(samples, rules, sampleInterval)
 
-	if err != nil {
-		log.Fatalf("loading rules: %v", err)
-	}
+	report.WriteDay(os.Stdout, blocks)
+}
 
-	fmt.Println("Saving to", dir)
+func usage() {
+	fmt.Fprintf(os.Stderr, "usage: shiftly [options]\n")
+	fmt.Fprintf(os.Stderr, "options: run | today\n")
+}
 
+func run(st *store.Store, rules classify.Rules) {
 	for {
 		time.Sleep(sampleInterval)
 
@@ -59,5 +63,36 @@ func main() {
 
 		fmt.Printf("%s %-5s %-15s idle %-6v %s\n", s.Time.Format("15:04:05"), rules.Kind(s), s.Exe, s.Idle.Round(time.Second), s.Title)
 
+	}
+}
+
+func main() {
+	args := os.Args
+
+	if len(args) < 2 {
+		usage()
+		os.Exit(2)
+	}
+
+	dir, err := store.DefaultDir()
+	if err != nil {
+		log.Fatalf("data folder: %v", err)
+	}
+
+	st := store.New(dir)
+	rules, err := classify.Load(filepath.Join(dir, "rules.json"))
+
+	if err != nil {
+		log.Fatalf("loading rules: %v", err)
+	}
+
+	switch args[1] {
+	case "run":
+		run(st, rules)
+	case "today":
+		today(st, rules)
+	default:
+		usage()
+		os.Exit(2)
 	}
 }
