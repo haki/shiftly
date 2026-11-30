@@ -11,18 +11,20 @@ the day I can see where the time went.
 
 ```
 > shiftly today
-08:52 - 12:31  work    3h 39m
-12:31 - 13:15  break     44m
-13:15 - 18:02  work    4h 47m
-Total work: 8h 26m
-```
+08:52 - 12:31 work   3h 39m
+12:31 - 13:15 break     44m
+13:15 - 18:02 work   4h 47m
 
-(This is the goal. It doesn't work yet.)
+work 8h 26m break 44m away 0m
+```
 
 ## Run
 
 ```
-go run .
+go build -o shiftly.exe
+shiftly run      # start recording, leave it open
+shiftly today    # today's blocks and totals
+shiftly week     # work time per day this week
 ```
 
 ## Rules
@@ -46,5 +48,5 @@ go get github.com/haki/shiftly/winapi
 - [x] Add idle time (how long since the last key press or mouse move)
 - [x] Save samples to a file, one file per day
 - [x] Mark windows as work or break using `rules.json`
-- [ ] Turn samples into time blocks
-- [ ] `shiftly today` and `shiftly week` reports
+- [x] Turn samples into time blocks
+- [x] `shiftly today` and `shiftly week` reports

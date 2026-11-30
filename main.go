@@ -16,6 +16,28 @@ import (
 
 const sampleInterval = 15 * time.Second
 
+func week(st *store.Store, rules classify.Rules) {
+	now := time.Now()
+	start := report.WeekStart(now)
+
+	var days []report.DayTotal
+
+	// AddDate, not Add(24*time.Hour): a day with a clock change is not 24 hours long.
+	for day := start; !day.After(now); day = day.AddDate(0, 0, 1) {
+		s, err := st.Day(day)
+		if err != nil {
+			log.Fatal(err)
+		}
+
+		blocks := report.Blocks(s, rules, sampleInterval)
+		totals := report.Totals(blocks)
+
+		days = append(days, report.DayTotal{Day: day, Work: totals[activity.Work]})
+	}
+
+	report.WriteWeek(os.Stdout, days)
+}
+
 func today(st *store.Store, rules classify.Rules) {
 	samples, err := st.Day(time.Now())
 	if err != nil {
@@ -29,7 +51,7 @@ func today(st *store.Store, rules classify.Rules) {
 
 func usage() {
 	fmt.Fprintf(os.Stderr, "usage: shiftly [options]\n")
-	fmt.Fprintf(os.Stderr, "options: run | today\n")
+	fmt.Fprintf(os.Stderr, "options: run | today | week\n")
 }
 
 func run(st *store.Store, rules classify.Rules) {
@@ -91,6 +113,8 @@ func main() {
 		run(st, rules)
 	case "today":
 		today(st, rules)
+	case "week":
+		week(st, rules)
 	default:
 		usage()
 		os.Exit(2)
