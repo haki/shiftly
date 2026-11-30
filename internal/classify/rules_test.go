@@ -1,0 +1,124 @@
+package classify_test
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/haki/shiftly/internal/activity"
+	"github.com/haki/shiftly/internal/classify"
+)
+
+func TestRulesKind(t *testing.T) {
+	rules := classify.Rules{
+		AwayAfterMinutes: 5,
+		Break:            []classify.Rule{{Exe: "steam.exe"}},
+	}
+
+	tests := []struct {
+		name string
+		exe  string
+		idle time.Duration
+		want activity.Kind
+	}{
+		{
+			name: "work",
+			exe:  "Code.exe",
+			idle: 10 * time.Second,
+			want: activity.Work,
+		},
+		{
+			name: "break",
+			exe:  "steam.exe",
+			idle: time.Minute,
+			want: activity.Break,
+		},
+		{
+			name: "idle too long",
+			exe:  "Code.exe",
+			idle: 6 * time.Minute,
+			want: activity.Away,
+		},
+		{
+			name: "idle exactly at limit",
+			exe:  "Code.exe",
+			idle: 5 * time.Minute,
+			want: activity.Away,
+		},
+		{
+			name: "game but away",
+			exe:  "steam.exe",
+			idle: 10 * time.Minute,
+			want: activity.Away,
+		},
+		{
+			name: "lock screen",
+			exe:  "",
+			idle: 0,
+			want: activity.Away,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := activity.Sample{Exe: tt.exe, Idle: tt.idle}
+
+			if rules.Kind(s) != tt.want {
+				t.Errorf("got %v, want %v", rules.Kind(s), tt.want)
+			}
+		})
+	}
+}
+
+func TestLoadMissingFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "rules.json")
+
+	rules, err := classify.Load(path)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if rules.AwayAfterMinutes != 5 {
+		t.Errorf("expected 5 got %d", rules.AwayAfterMinutes)
+	}
+}
+
+func TestLoadKeepsDefaults(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "rules.json")
+	err := os.WriteFile(path, []byte(`{"break": [{"exe": "steam.exe"}]}`), 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rules, err := classify.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if rules.AwayAfterMinutes != 5 {
+		t.Errorf("expected 5 got %d", rules.AwayAfterMinutes)
+	}
+
+	if len(rules.Break) != 1 {
+		t.Errorf("expected 1 rule got %d", len(rules.Break))
+	}
+
+	if rules.Break[0].Exe != "steam.exe" {
+		t.Errorf("expected steam.exe got %s", rules.Break[0].Exe)
+	}
+}
+
+func TestLoadRejectsZero(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "rules.json")
+	err := os.WriteFile(path, []byte(`{"away_after_minutes": 0}`), 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = classify.Load(path)
+	if err == nil {
+		t.Fatal("expected error, got none")
+	}
+}

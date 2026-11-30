@@ -3,9 +3,11 @@ package main
 import (
 	"fmt"
 	"log"
+	"path/filepath"
 	"time"
 
 	"github.com/haki/shiftly/internal/activity"
+	"github.com/haki/shiftly/internal/classify"
 	"github.com/haki/shiftly/internal/store"
 	"github.com/haki/shiftly/winapi"
 )
@@ -19,6 +21,12 @@ func main() {
 	}
 
 	st := store.New(dir)
+	rules, err := classify.Load(filepath.Join(dir, "rules.json"))
+
+	if err != nil {
+		log.Fatalf("loading rules: %v", err)
+	}
+
 	fmt.Println("Saving to", dir)
 
 	for {
@@ -49,7 +57,7 @@ func main() {
 			fmt.Println("Append error:", err)
 		}
 
-		fmt.Printf("%s %-15s idle %-6v %s\n", s.Time.Format("15:04:05"), s.Exe, s.Idle.Round(time.Second), s.Title)
+		fmt.Printf("%s %-5s %-15s idle %-6v %s\n", s.Time.Format("15:04:05"), rules.Kind(s), s.Exe, s.Idle.Round(time.Second), s.Title)
 
 	}
 }

@@ -25,6 +25,12 @@ Total work: 8h 26m
 go run .
 ```
 
+## Rules
+
+Copy `rules.example.json` to `%AppData%\shiftly\rules.json` and edit it.
+A rule matches by program name (`exe`), by text in the window title (`title`), or by both.
+Matching windows count as a break. No input for `away_after_minutes` counts as away.
+
 ## Use the window code in your project
 
 The `winapi` package works on its own:
@@ -39,6 +45,6 @@ go get github.com/haki/shiftly/winapi
 - [x] Get the program name (exe) of the window
 - [x] Add idle time (how long since the last key press or mouse move)
 - [x] Save samples to a file, one file per day
-- [ ] Mark windows as work or break using `rules.json`
+- [x] Mark windows as work or break using `rules.json`
 - [ ] Turn samples into time blocks
 - [ ] `shiftly today` and `shiftly week` reports

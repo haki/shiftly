@@ -1,0 +1,8 @@
+{
+  "away_after_minutes": 5,
+  "break": [
+    { "exe": "steam.exe" },
+    { "title": "Youtube" },
+    { "title": "Netflix" }
+  ]
+}
