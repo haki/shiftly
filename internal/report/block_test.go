@@ -10,6 +10,92 @@ import (
 	"github.com/haki/shiftly/internal/report"
 )
 
+func TestBlocksDropsBreakWhileAway(t *testing.T) {
+	base := time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC)
+	step := 15 * time.Second
+	rules := classify.Rules{AwayAfterMinutes: 5, Break: []classify.Rule{{Exe: "steam.exe"}}}
+
+	var samples []activity.Sample
+	for i := 0; i <= 22; i++ {
+		idle := 0 * time.Minute
+		if i >= 2 && i <= 21 {
+			idle = time.Duration(i-1) * step
+		}
+
+		// Steam comes to the front while the user is away.
+		exe := "Code.exe"
+		if i >= 10 && i <= 12 {
+			exe = "steam.exe"
+		}
+
+		samples = append(samples, activity.Sample{
+			Time: base.Add(time.Duration(i) * step),
+			Exe:  exe,
+			Idle: idle,
+		})
+	}
+
+	block := func(from, to int, kind activity.Kind) report.Block {
+		return report.Block{
+			Start: base.Add(time.Duration(from) * step),
+			End:   base.Add(time.Duration(to) * step),
+			Kind:  kind,
+		}
+	}
+
+	got := report.Blocks(samples, rules, step)
+
+	want := []report.Block{
+		block(0, 1, activity.Work),
+		block(1, 22, activity.Away),
+		block(22, 23, activity.Work),
+	}
+
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v\nwant %+v", got, want)
+	}
+}
+
+func TestBlocksBackdatesAway(t *testing.T) {
+	base := time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC)
+	step := 15 * time.Second
+	rules := classify.Rules{AwayAfterMinutes: 5, Break: []classify.Rule{{Exe: "steam.exe"}}}
+
+	var samples []activity.Sample
+	for i := 0; i <= 22; i++ {
+		idle := 0 * time.Minute
+		if i >= 2 && i <= 21 {
+			idle = time.Duration(i-1) * step
+		}
+
+		samples = append(samples, activity.Sample{
+			Time: base.Add(time.Duration(i) * step),
+			Exe:  "Code.exe",
+			Idle: idle,
+		})
+	}
+
+	block := func(from, to int, kind activity.Kind) report.Block {
+		return report.Block{
+			Start: base.Add(time.Duration(from) * step),
+			End:   base.Add(time.Duration(to) * step),
+			Kind:  kind,
+		}
+	}
+
+	got := report.Blocks(samples, rules, step)
+
+	want := []report.Block{
+		block(0, 1, activity.Work),
+		block(1, 22, activity.Away),
+		block(22, 23, activity.Work),
+	}
+
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v\nwant %+v", got, want)
+	}
+}
+
 func TestBlocks(t *testing.T) {
 	base := time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC)
 	step := 15 * time.Second

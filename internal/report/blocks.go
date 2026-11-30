@@ -27,23 +27,50 @@ func Blocks(samples []activity.Sample, rules classify.Rules, step time.Duration)
 	for _, s := range samples {
 		kind := rules.Kind(s)
 		end := s.Time.Add(step)
+		start := s.Time
+
+		if kind == activity.Away {
+			blocks, start = backdateAway(blocks, start, s.Time.Add(-s.Idle), step)
+		}
 
 		var last *Block
 		if len(blocks) > 0 {
 			last = &blocks[len(blocks)-1]
 		}
 
-		if last != nil && last.Kind == kind && s.Time.Sub(last.End) <= step {
+		if last != nil && last.Kind == kind && start.Sub(last.End) <= step {
 			last.End = end
 			continue
 		}
 
 		blocks = append(blocks, Block{
-			Start: s.Time,
+			Start: start,
 			End:   end,
 			Kind:  kind,
 		})
 	}
 
 	return blocks
+}
+
+func backdateAway(blocks []Block, start, awayFrom time.Time, step time.Duration) ([]Block, time.Time) {
+	for len(blocks) > 0 {
+		last := &blocks[len(blocks)-1]
+
+		if last.Kind == activity.Away || start.Sub(last.End) > step || !last.End.After(awayFrom) {
+			break
+		}
+
+		if !last.Start.Before(awayFrom) {
+			start = last.Start
+			blocks = blocks[:len(blocks)-1]
+			continue
+		}
+
+		last.End = awayFrom
+		start = awayFrom
+		break
+	}
+
+	return blocks, start
 }
