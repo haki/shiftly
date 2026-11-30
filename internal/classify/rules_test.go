@@ -102,7 +102,7 @@ func TestLoadKeepsDefaults(t *testing.T) {
 	}
 
 	if len(rules.Break) != 1 {
-		t.Errorf("expected 1 rule got %d", len(rules.Break))
+		t.Fatalf("expected 1 rule got %d", len(rules.Break))
 	}
 
 	if rules.Break[0].Exe != "steam.exe" {

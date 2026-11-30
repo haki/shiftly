@@ -55,17 +55,17 @@ func Load(path string) (Rules, error) {
 	}
 
 	if err != nil {
-		return Default(), fmt.Errorf("read: %w", err)
+		return Rules{}, fmt.Errorf("read: %w", err)
 	}
 
 	// Start from the defaults, so a field missing in the file keeps its default value.
 	r := Default()
 	if err := json.Unmarshal(data, &r); err != nil {
-		return Default(), fmt.Errorf("parse rules: %w", err)
+		return Rules{}, fmt.Errorf("parse rules: %w", err)
 	}
 
 	if r.AwayAfterMinutes <= 0 {
-		return r, fmt.Errorf("away_after_minutes must be greater than zero")
+		return Rules{}, fmt.Errorf("away_after_minutes must be greater than zero")
 	}
 
 	return r, nil
