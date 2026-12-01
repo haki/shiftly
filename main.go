@@ -1,20 +1,18 @@
 package main
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
-	"io"
 	"log"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/haki/shiftly/internal/activity"
 	"github.com/haki/shiftly/internal/classify"
 	"github.com/haki/shiftly/internal/report"
 	"github.com/haki/shiftly/internal/store"
+	"github.com/haki/shiftly/internal/tui"
 	"github.com/haki/shiftly/winapi"
 )
 
@@ -61,8 +59,7 @@ func today(st *store.Store, rules classify.Rules) error {
 func usage() {
 	fmt.Fprint(os.Stderr, `usage: shiftly <command>
 
-  run            record the active window, leave it open
-                 (the commands below can be typed into it too)
+  run            record the active window and show live reports, leave it open
   today          today's time blocks and totals
   week           work time per day this week
   apps           programs used today and how they count
@@ -72,7 +69,7 @@ func usage() {
 `)
 }
 
-// do runs one command. run also uses it for lines typed while recording.
+// do runs one command.
 func do(cmd string, args []string, st *store.Store, rules *classify.Rules, rulesPath string) error {
 	switch cmd {
 	case "today":
@@ -93,91 +90,29 @@ func do(cmd string, args []string, st *store.Store, rules *classify.Rules, rules
 	return errUsage
 }
 
-func run(st *store.Store, rules classify.Rules, rulesPath string) {
-	fmt.Println("recording, type today, week, apps, rules, break <text>, work <text> or help")
-
-	lines := make(chan string)
-	go readLines(os.Stdin, lines)
-
-	// A ticker, not time.Sleep: a typed command runs right away instead of after the next sample.
-	tick := time.NewTicker(sampleInterval)
-	defer tick.Stop()
-
-	for {
-		select {
-		case line := <-lines:
-			runLine(line, st, &rules, rulesPath)
-
-		case <-tick.C:
-			// Read the rules every time, so "shiftly break" from another window works too.
-			// On error keep the old rules: the file may be half written right now.
-			if r, err := classify.Load(rulesPath); err != nil {
-				fmt.Println("rules error:", err)
-			} else {
-				rules = r
-			}
-
-			record(st, rules)
-		}
-	}
+func run(st *store.Store, rules classify.Rules, rulesPath string) error {
+	return tui.Run(tui.Config{
+		Store:     st,
+		Rules:     rules,
+		RulesPath: rulesPath,
+		Step:      sampleInterval,
+		Sample:    takeSample,
+	})
 }
 
-// readLines sends each line typed into the console to lines.
-func readLines(r io.Reader, lines chan<- string) {
-	sc := bufio.NewScanner(r)
-	for sc.Scan() {
-		lines <- sc.Text()
-	}
-	// The channel is not closed: a closed channel would make run's select spin.
-}
-
-// runLine runs a command typed while recording. Errors are printed, so recording goes on.
-func runLine(line string, st *store.Store, rules *classify.Rules, rulesPath string) {
-	fields := strings.Fields(line)
-
-	// Allow "shiftly today" too, out of habit.
-	if len(fields) > 0 && strings.EqualFold(fields[0], "shiftly") {
-		fields = fields[1:]
-	}
-
-	if len(fields) == 0 {
-		return
-	}
-
-	err := do(strings.ToLower(fields[0]), fields[1:], st, rules, rulesPath)
-	if errors.Is(err, errUsage) {
-		usage()
-	} else if err != nil {
-		fmt.Println("error:", err)
-	}
-}
-
-// record saves one sample of the active window and prints it.
-func record(st *store.Store, rules classify.Rules) {
+// takeSample reads the active window and how long there was no input.
+func takeSample() (activity.Sample, error) {
 	w, err := winapi.ActiveWindow()
 	if err != nil {
-		fmt.Println("ActiveWindow error:", err)
-		return
+		return activity.Sample{}, fmt.Errorf("active window: %w", err)
 	}
 
-	idleTime, err := winapi.IdleTime()
+	idle, err := winapi.IdleTime()
 	if err != nil {
-		fmt.Println("IdleTime error:", err)
-		return
+		return activity.Sample{}, fmt.Errorf("idle time: %w", err)
 	}
 
-	s := activity.Sample{
-		Time:  time.Now(),
-		Exe:   w.Exe,
-		Title: w.Title,
-		Idle:  idleTime,
-	}
-
-	if err := st.Append(s); err != nil {
-		fmt.Println("Append error:", err)
-	}
-
-	fmt.Printf("%s %-5s %-15s idle %-6v %s\n", s.Time.Format("15:04:05"), rules.Kind(s), s.Exe, s.Idle.Round(time.Second), s.Title)
+	return activity.Sample{Time: time.Now(), Exe: w.Exe, Title: w.Title, Idle: idle}, nil
 }
 
 func main() {
@@ -202,7 +137,9 @@ func main() {
 	}
 
 	if args[1] == "run" {
-		run(st, rules, rulesPath)
+		if err := run(st, rules, rulesPath); err != nil {
+			log.Fatal(err)
+		}
 		return
 	}
 

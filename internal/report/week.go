@@ -18,13 +18,13 @@ func WriteWeek(w io.Writer, days []DayTotal) {
 	for _, d := range days {
 		total += d.Work
 		bar := strings.Repeat("█", int(d.Work/time.Hour))
-		line := fmt.Sprintf("%s %7s %s", d.Day.Format("Mon"), formatDuration(d.Work), bar)
+		line := fmt.Sprintf("%s %7s %s", d.Day.Format("Mon"), FormatDuration(d.Work), bar)
 
 		// Trim so a day with no bar doesn't end in spaces.
 		fmt.Fprintln(w, strings.TrimRight(line, " "))
 	}
 
-	fmt.Fprintf(w, "\nTotal  %s\n", formatDuration(total))
+	fmt.Fprintf(w, "\nTotal  %s\n", FormatDuration(total))
 }
 
 func WeekStart(t time.Time) time.Time {

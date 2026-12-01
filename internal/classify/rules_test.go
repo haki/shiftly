@@ -183,3 +183,24 @@ func TestSaveAndLoad(t *testing.T) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 }
+
+func TestBreakRule(t *testing.T) {
+	rules := classify.Rules{AwayAfterMinutes: 5, Break: []classify.Rule{"steam.exe", "YouTube"}}
+
+	tests := []struct {
+		s    activity.Sample
+		want classify.Rule
+		ok   bool
+	}{
+		{activity.Sample{Exe: "steam.exe", Title: "Steam"}, "steam.exe", true},
+		{activity.Sample{Exe: "brave.exe", Title: "Lofi - YouTube - Brave"}, "YouTube", true},
+		{activity.Sample{Exe: "brave.exe", Title: "Google - Brave"}, "", false},
+	}
+
+	for _, test := range tests {
+		got, ok := rules.BreakRule(test.s)
+		if got != test.want || ok != test.ok {
+			t.Errorf("BreakRule(%+v) = %q, %v, want %q, %v", test.s, got, ok, test.want, test.ok)
+		}
+	}
+}

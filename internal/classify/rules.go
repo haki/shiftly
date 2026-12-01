@@ -41,13 +41,24 @@ func (r Rules) Kind(s activity.Sample) activity.Kind {
 		return activity.Away
 	}
 
-	for _, rr := range r.Break {
-		if rr.matches(s) {
-			return activity.Break
-		}
+	if _, ok := r.BreakRule(s); ok {
+		return activity.Break
 	}
 
 	return activity.Work
+}
+
+// BreakRule returns the first break rule that matches s, to show why s is a break.
+// It does not check for time away.
+func (r Rules) BreakRule(s activity.Sample) (Rule, bool) {
+	page := strings.ToLower(s.Page())
+	for _, rr := range r.Break {
+		if rr.matches(s.Exe, page) {
+			return rr, true
+		}
+	}
+
+	return "", false
 }
 
 // AddBreak adds a break rule. It returns false if the rule is already there.

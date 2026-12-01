@@ -88,9 +88,9 @@ func TestFormatDuration(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		f := formatDuration(test.d)
+		f := FormatDuration(test.d)
 		if f != test.want {
-			t.Errorf("formatDuration(%d) = %s, want %s", test.d, f, test.want)
+			t.Errorf("FormatDuration(%d) = %s, want %s", test.d, f, test.want)
 		}
 	}
 }

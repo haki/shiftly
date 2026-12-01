@@ -18,12 +18,12 @@ func WriteDay(w io.Writer, blocks []Block) {
 		if b.Duration() < time.Minute {
 			continue
 		}
-		fmt.Fprintf(w, "%s - %s %-5s %7s\n", b.Start.Format("15:04"), b.End.Format("15:04"), b.Kind, formatDuration(b.Duration()))
+		fmt.Fprintf(w, "%s - %s %-5s %7s\n", b.Start.Format("15:04"), b.End.Format("15:04"), b.Kind, FormatDuration(b.Duration()))
 	}
 
 	t := Totals(blocks)
 
-	fmt.Fprintf(w, "\nwork %s break %s away %s\n", formatDuration(t[activity.Work]), formatDuration(t[activity.Break]), formatDuration(t[activity.Away]))
+	fmt.Fprintf(w, "\nwork %s break %s away %s\n", FormatDuration(t[activity.Work]), FormatDuration(t[activity.Break]), FormatDuration(t[activity.Away]))
 }
 
 func Totals(blocks []Block) map[activity.Kind]time.Duration {
@@ -36,7 +36,8 @@ func Totals(blocks []Block) map[activity.Kind]time.Duration {
 	return totals
 }
 
-func formatDuration(d time.Duration) string {
+// FormatDuration prints d rounded to minutes, like "3h 12m" or "44m".
+func FormatDuration(d time.Duration) string {
 	d = d.Round(time.Minute)
 	h := d / time.Hour
 	m := (d % time.Hour) / time.Minute

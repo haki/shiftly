@@ -64,6 +64,20 @@ func TestRuleMatches(t *testing.T) {
 			want:  false,
 		},
 		{
+			name:  "browser name is not part of the page",
+			rule:  "Google",
+			exe:   "chrome.exe",
+			title: "Lofi - YouTube - Google Chrome",
+			want:  false,
+		},
+		{
+			name:  "browser name in another program",
+			rule:  "Google",
+			exe:   "notepad.exe",
+			title: "notes - Google Chrome",
+			want:  true,
+		},
+		{
 			name:  "empty rule",
 			rule:  "",
 			exe:   "Code.exe",
@@ -85,7 +99,7 @@ func TestRuleMatches(t *testing.T) {
 				Title: tt.title,
 				Exe:   tt.exe,
 			}
-			got := tt.rule.matches(s)
+			got := tt.rule.Matches(s)
 
 			if tt.want != got {
 				t.Errorf("got %v, want %v", got, tt.want)

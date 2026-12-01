@@ -28,21 +28,47 @@ shiftly week     # work time per day this week
 shiftly apps     # programs used today and how they count
 ```
 
-While `shiftly run` is open, you can type any other command into the same window,
-like `today` or `break Discord.exe`. Recording goes on in the background.
+`shiftly run` opens a live screen. The day, week or month report is on top. Below it are
+today's programs, and in a browser each website gets its own line. Each line shows the rule that made it a break.
+Recording goes on while the screen is open.
+
+```
+  WHAT                                TIME              COUNTS  WHY
+  Code.exe                           1h 5m  ██████████  work    no rule
+› GitHub               brave.exe       30m  ████        work    no rule
+  YouTube              brave.exe       25m  ███         break   title contains "YouTube"
+  steam.exe                            20m  ███         break   program steam.exe
+ b make GitHub a break · new rule: title contains "GitHub"
+```
+
+The line above the keys says what the next key will do. If the new rule would
+also catch other lines, it names them first, like `b make Google and Google Docs a break`.
+Then `a` lets you narrow the rule before adding it.
+
+| Key           | What it does                                        |
+| ------------- | --------------------------------------------------- |
+| `tab` / `1-3` | switch between today, week and month                |
+| `↑` `↓`       | select a line                                       |
+| `b`           | make the selected program or website a break        |
+| `w`           | make it work again by removing its rule             |
+| `u`           | undo the last rule change                           |
+| `a`           | type a rule, starting from the selected name        |
+| `r`           | switch between programs and rules                   |
+| `q`           | quit and stop recording                             |
 
 ## Rules
 
 Everything counts as work unless a rule says it's a break.
 A rule is a program name ending in `.exe`, or any other text that appears in the window title.
-Case doesn't matter.
+Case doesn't matter. In a browser the browser's own name is left out of the title, so a
+rule like `Google` doesn't match every Chrome window.
 
 ```
 > shiftly apps
-Code.exe                     50m  work
-chrome.exe                   20m  work
-chrome.exe                   15m  break
-Discord.exe                   8m  work
+Code.exe                             50m  work
+Go docs (chrome.exe)                 20m  work
+YouTube (chrome.exe)                 15m  break  rule: YouTube
+Discord.exe                           8m  work
 
 > shiftly break Discord.exe
 Discord.exe now counts as a break
