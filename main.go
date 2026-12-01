@@ -118,11 +118,6 @@ func takeSample() (activity.Sample, error) {
 func main() {
 	args := os.Args
 
-	if len(args) < 2 {
-		usage()
-		os.Exit(2)
-	}
-
 	dir, err := store.DefaultDir()
 	if err != nil {
 		log.Fatalf("data folder: %v", err)
@@ -136,7 +131,7 @@ func main() {
 		log.Fatalf("loading rules: %v", err)
 	}
 
-	if args[1] == "run" {
+	if len(args) < 2 || args[1] == "run" {
 		if err := run(st, rules, rulesPath); err != nil {
 			log.Fatal(err)
 		}
