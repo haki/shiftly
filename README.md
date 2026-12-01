@@ -25,13 +25,38 @@ go build -o shiftly.exe
 shiftly run      # start recording, leave it open
 shiftly today    # today's blocks and totals
 shiftly week     # work time per day this week
+shiftly apps     # programs used today and how they count
 ```
 
 ## Rules
 
-Copy `rules.example.json` to `%AppData%\shiftly\rules.json` and edit it.
-A rule matches by program name (`exe`), by text in the window title (`title`), or by both.
-Matching windows count as a break. No input for `away_after_minutes` counts as away.
+Everything counts as work unless a rule says it's a break.
+A rule is a program name ending in `.exe`, or any other text that appears in the window title.
+Case doesn't matter.
+
+```
+> shiftly apps
+Code.exe                     50m  work
+chrome.exe                   20m  work
+chrome.exe                   15m  break
+Discord.exe                   8m  work
+
+> shiftly break Discord.exe
+Discord.exe now counts as a break
+
+> shiftly break Prime Video
+Prime Video now counts as a break
+
+> shiftly work YouTube
+YouTube now counts as work
+
+> shiftly rules
+away after 5m without input
+break: steam.exe, Netflix, Twitch, Discord.exe, Prime Video
+```
+
+No input for 5 minutes counts as away. The rules are saved in `%AppData%\shiftly\rules.json`,
+but you don't need to open it.
 
 ## Use the window code in your project
 
@@ -50,3 +75,4 @@ go get github.com/haki/shiftly/winapi
 - [x] Mark windows as work or break using `rules.json`
 - [x] Turn samples into time blocks
 - [x] `shiftly today` and `shiftly week` reports
+- [x] `shiftly apps` and commands to add or remove break rules

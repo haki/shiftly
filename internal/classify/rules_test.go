@@ -3,6 +3,7 @@ package classify_test
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 
@@ -13,7 +14,7 @@ import (
 func TestRulesKind(t *testing.T) {
 	rules := classify.Rules{
 		AwayAfterMinutes: 5,
-		Break:            []classify.Rule{{Exe: "steam.exe"}},
+		Break:            []classify.Rule{"steam.exe"},
 	}
 
 	tests := []struct {
@@ -87,7 +88,7 @@ func TestLoadMissingFile(t *testing.T) {
 
 func TestLoadKeepsDefaults(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "rules.json")
-	err := os.WriteFile(path, []byte(`{"break": [{"exe": "steam.exe"}]}`), 0o644)
+	err := os.WriteFile(path, []byte(`{"break": ["steam.exe"]}`), 0o644)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,8 +106,8 @@ func TestLoadKeepsDefaults(t *testing.T) {
 		t.Fatalf("expected 1 rule got %d", len(rules.Break))
 	}
 
-	if rules.Break[0].Exe != "steam.exe" {
-		t.Errorf("expected steam.exe got %s", rules.Break[0].Exe)
+	if rules.Break[0] != "steam.exe" {
+		t.Errorf("expected steam.exe got %s", rules.Break[0])
 	}
 }
 
@@ -120,5 +121,65 @@ func TestLoadRejectsZero(t *testing.T) {
 	_, err = classify.Load(path)
 	if err == nil {
 		t.Fatal("expected error, got none")
+	}
+}
+
+func TestAddBreak(t *testing.T) {
+	rules := classify.Rules{AwayAfterMinutes: 5}
+
+	if !rules.AddBreak("Discord.exe") {
+		t.Fatal("expected the rule to be added")
+	}
+
+	if rules.AddBreak("discord.EXE") {
+		t.Error("the same rule with other case was added twice")
+	}
+
+	want := []classify.Rule{"Discord.exe"}
+	if !reflect.DeepEqual(rules.Break, want) {
+		t.Errorf("got %v, want %v", rules.Break, want)
+	}
+}
+
+func TestRemoveBreak(t *testing.T) {
+	rules := classify.Rules{
+		AwayAfterMinutes: 5,
+		Break:            []classify.Rule{"steam.exe", "YouTube", "Netflix"},
+	}
+
+	if !rules.RemoveBreak("youtube") {
+		t.Fatal("expected the rule to be removed")
+	}
+
+	if rules.RemoveBreak("Twitch") {
+		t.Error("removed a rule that was not there")
+	}
+
+	want := []classify.Rule{"steam.exe", "Netflix"}
+	if !reflect.DeepEqual(rules.Break, want) {
+		t.Errorf("got %v, want %v", rules.Break, want)
+	}
+}
+
+func TestSaveAndLoad(t *testing.T) {
+	// The folder does not exist yet, Save has to create it.
+	path := filepath.Join(t.TempDir(), "shiftly", "rules.json")
+
+	want := classify.Rules{
+		AwayAfterMinutes: 10,
+		Break:            []classify.Rule{"steam.exe", "Prime Video"},
+	}
+
+	if err := classify.Save(path, want); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := classify.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
 	}
 }

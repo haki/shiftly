@@ -6,30 +6,33 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/haki/shiftly/internal/activity"
 )
 
-// Rules decides if a sample is work, a break, or time, away.
+// Rules decides if a sample is work, a break, or time away.
 type Rules struct {
 	// AwayAfterMinutes is how long without input counts as away.
 	AwayAfterMinutes int `json:"away_after_minutes"`
-	// Break lists the windows the count as a break.
+	// Break lists the windows that count as a break.
 	Break []Rule `json:"break"`
 }
 
-// Default returns rulse with no breaks and a 5 minute away limit
+// Default returns the rules used when there is no rules file yet.
 func Default() Rules {
 	return Rules{
 		AwayAfterMinutes: 5,
-		Break:            []Rule{},
+		Break:            []Rule{"steam.exe", "YouTube", "Netflix", "Twitch"},
 	}
 }
 
 // Kind returns how time of s is counted
 func (r Rules) Kind(s activity.Sample) activity.Kind {
-	// Away is checked first: a game lef open while you are out is still time away.
+	// Away is checked first: a game left open while you are out is still time away.
 	if s.Exe == "" {
 		return activity.Away
 	}
@@ -47,6 +50,34 @@ func (r Rules) Kind(s activity.Sample) activity.Kind {
 	return activity.Work
 }
 
+// AddBreak adds a break rule. It returns false if the rule is already there.
+func (r *Rules) AddBreak(rule Rule) bool {
+	if r.find(rule) >= 0 {
+		return false
+	}
+
+	r.Break = append(r.Break, rule)
+	return true
+}
+
+// RemoveBreak removes a break rule. It returns false if there was no such rule.
+func (r *Rules) RemoveBreak(rule Rule) bool {
+	i := r.find(rule)
+	if i < 0 {
+		return false
+	}
+
+	r.Break = slices.Delete(r.Break, i, i+1)
+	return true
+}
+
+func (r Rules) find(rule Rule) int {
+	return slices.IndexFunc(r.Break, func(b Rule) bool {
+		return strings.EqualFold(string(b), string(rule))
+	})
+}
+
+// Load reads the rules file at path. If the file does not exist, it returns Default().
 func Load(path string) (Rules, error) {
 	data, err := os.ReadFile(path)
 
@@ -69,4 +100,22 @@ func Load(path string) (Rules, error) {
 	}
 
 	return r, nil
+}
+
+// Save writes the rules to path and creates its folder if needed.
+func Save(path string, r Rules) error {
+	data, err := json.MarshalIndent(r, "", "  ")
+	if err != nil {
+		return fmt.Errorf("encode rules: %w", err)
+	}
+
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return fmt.Errorf("create folder: %w", err)
+	}
+
+	if err := os.WriteFile(path, append(data, '\n'), 0o644); err != nil {
+		return fmt.Errorf("write rules: %w", err)
+	}
+
+	return nil
 }

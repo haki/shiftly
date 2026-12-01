@@ -50,8 +50,16 @@ func today(st *store.Store, rules classify.Rules) {
 }
 
 func usage() {
-	fmt.Fprintf(os.Stderr, "usage: shiftly [options]\n")
-	fmt.Fprintf(os.Stderr, "options: run | today | week\n")
+	fmt.Fprint(os.Stderr, `usage: shiftly <command>
+
+  run            record the active window, leave it open
+  today          today's time blocks and totals
+  week           work time per day this week
+  apps           programs used today and how they count
+  rules          show the break rules
+  break <text>   count a program or window title as a break
+  work <text>    remove a break rule
+`)
 }
 
 func run(st *store.Store, rules classify.Rules) {
@@ -102,7 +110,8 @@ func main() {
 	}
 
 	st := store.New(dir)
-	rules, err := classify.Load(filepath.Join(dir, "rules.json"))
+	rulesPath := filepath.Join(dir, "rules.json")
+	rules, err := classify.Load(rulesPath)
 
 	if err != nil {
 		log.Fatalf("loading rules: %v", err)
@@ -115,6 +124,14 @@ func main() {
 		today(st, rules)
 	case "week":
 		week(st, rules)
+	case "apps":
+		apps(st, rules)
+	case "rules":
+		showRules(rules, rulesPath)
+	case "break":
+		addBreak(rules, rulesPath, ruleArg(args[2:]))
+	case "work":
+		removeBreak(rules, rulesPath, ruleArg(args[2:]))
 	default:
 		usage()
 		os.Exit(2)

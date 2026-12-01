@@ -13,7 +13,7 @@ import (
 func TestBlocksDropsBreakWhileAway(t *testing.T) {
 	base := time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC)
 	step := 15 * time.Second
-	rules := classify.Rules{AwayAfterMinutes: 5, Break: []classify.Rule{{Exe: "steam.exe"}}}
+	rules := classify.Rules{AwayAfterMinutes: 5, Break: []classify.Rule{"steam.exe"}}
 
 	var samples []activity.Sample
 	for i := 0; i <= 22; i++ {
@@ -59,7 +59,7 @@ func TestBlocksDropsBreakWhileAway(t *testing.T) {
 func TestBlocksBackdatesAway(t *testing.T) {
 	base := time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC)
 	step := 15 * time.Second
-	rules := classify.Rules{AwayAfterMinutes: 5, Break: []classify.Rule{{Exe: "steam.exe"}}}
+	rules := classify.Rules{AwayAfterMinutes: 5, Break: []classify.Rule{"steam.exe"}}
 
 	var samples []activity.Sample
 	for i := 0; i <= 22; i++ {
@@ -99,7 +99,7 @@ func TestBlocksBackdatesAway(t *testing.T) {
 func TestBlocks(t *testing.T) {
 	base := time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC)
 	step := 15 * time.Second
-	rules := classify.Rules{AwayAfterMinutes: 5, Break: []classify.Rule{{Exe: "steam.exe"}}}
+	rules := classify.Rules{AwayAfterMinutes: 5, Break: []classify.Rule{"steam.exe"}}
 
 	at := func(i int, exe string) activity.Sample {
 		return activity.Sample{
