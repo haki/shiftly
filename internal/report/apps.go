@@ -35,7 +35,16 @@ func (a AppTotal) BreakRule() classify.Rule {
 	return classify.Rule(a.Name)
 }
 
-// Apps adds up the time spent in each program or website, longest first.
+// kindOrder puts work before breaks in the list.
+func kindOrder(k activity.Kind) int {
+	if k == activity.Work {
+		return 0
+	}
+	return 1
+}
+
+// Apps adds up the time spent in each program or website: work first, then breaks,
+// each longest first.
 // The same name can show up twice if a rule matches only some of its windows.
 // Time away is left out, the same way the report counts it. Each sample counts as one step.
 func Apps(samples []activity.Sample, rules classify.Rules, step time.Duration) []AppTotal {
@@ -77,9 +86,11 @@ func Apps(samples []activity.Sample, rules classify.Rules, step time.Duration) [
 		apps = append(apps, AppTotal{Name: k.name, Exe: k.exe, Kind: k.kind, Rule: k.rule, Time: d})
 	}
 
+	// Work first and breaks below, so the two are easy to tell apart.
 	// Map order is random, so sort by every field to get the same output each time.
 	slices.SortFunc(apps, func(a, b AppTotal) int {
 		return cmp.Or(
+			cmp.Compare(kindOrder(a.Kind), kindOrder(b.Kind)),
 			cmp.Compare(b.Time, a.Time),
 			cmp.Compare(a.Name, b.Name),
 			cmp.Compare(a.Exe, b.Exe),

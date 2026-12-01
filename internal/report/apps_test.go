@@ -32,7 +32,7 @@ func TestApps(t *testing.T) {
 	add(4, "Code.exe", "main.go", 10*time.Minute) // away, left out
 	add(3, "Code.exe", "main.go", 0)
 	add(2, "chrome.exe", "Go docs", 0)
-	add(2, "chrome.exe", "Lofi - YouTube", 0)
+	add(5, "chrome.exe", "Lofi - YouTube", 0) // longer than work, still below it
 	add(1, "steam.exe", "Steam", 0)
 	add(2, "", "", 0) // lock screen, left out
 
@@ -41,7 +41,7 @@ func TestApps(t *testing.T) {
 	want := []report.AppTotal{
 		{Name: "Code.exe", Exe: "Code.exe", Kind: activity.Work, Time: 3 * time.Minute},
 		{Name: "Go docs", Exe: "chrome.exe", Kind: activity.Work, Time: 2 * time.Minute},
-		{Name: "YouTube", Exe: "chrome.exe", Kind: activity.Break, Rule: "YouTube", Time: 2 * time.Minute},
+		{Name: "YouTube", Exe: "chrome.exe", Kind: activity.Break, Rule: "YouTube", Time: 5 * time.Minute},
 		{Name: "steam.exe", Exe: "steam.exe", Kind: activity.Break, Rule: "steam.exe", Time: 1 * time.Minute},
 	}
 

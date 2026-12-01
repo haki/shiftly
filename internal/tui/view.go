@@ -567,6 +567,12 @@ func (m model) listView(width, rows int) string {
 	// Scroll just enough to keep the cursor on screen.
 	offset := max(m.cursor-shown+1, 0)
 
+	// The list is grouped by kind, so the longest row is not always the first.
+	var longest time.Duration
+	for _, a := range m.apps {
+		longest = max(longest, a.Time)
+	}
+
 	var lines []string
 	for i := offset; i < n && i < offset+shown; i++ {
 		selected := i == m.cursor
@@ -576,7 +582,7 @@ func (m model) listView(width, rows int) string {
 			r := m.rules.Break[i]
 			line = ruleRow(r, m.ruleTime[r], selected)
 		} else {
-			line = appRow(m.apps[i], m.apps[0].Time, barWidth(width), exeCol(width), selected)
+			line = appRow(m.apps[i], longest, barWidth(width), exeCol(width), selected)
 		}
 
 		if selected {
