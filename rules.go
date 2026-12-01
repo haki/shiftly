@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"log"
 	"os"
 	"strings"
 	"time"
@@ -12,13 +11,14 @@ import (
 	"github.com/haki/shiftly/internal/store"
 )
 
-func apps(st *store.Store, rules classify.Rules) {
+func apps(st *store.Store, rules classify.Rules) error {
 	samples, err := st.Day(time.Now())
 	if err != nil {
-		log.Fatalf("error getting day: %v", err)
+		return fmt.Errorf("reading today: %w", err)
 	}
 
 	report.WriteApps(os.Stdout, report.Apps(samples, rules, sampleInterval))
+	return nil
 }
 
 func showRules(rules classify.Rules, path string) {
@@ -34,38 +34,49 @@ func showRules(rules classify.Rules, path string) {
 }
 
 // ruleArg joins the words after the command, so "shiftly break Prime Video" works without quotes.
-func ruleArg(args []string) classify.Rule {
+func ruleArg(args []string) (classify.Rule, error) {
 	rule := strings.TrimSpace(strings.Join(args, " "))
 	if rule == "" {
-		usage()
-		os.Exit(2)
+		return "", errUsage
 	}
 
-	return classify.Rule(rule)
+	return classify.Rule(rule), nil
 }
 
-func addBreak(rules classify.Rules, path string, rule classify.Rule) {
-	if !rules.AddBreak(rule) {
-		fmt.Printf("%s is already a break\n", rule)
-		return
+func addBreak(rules *classify.Rules, path string, args []string) error {
+	rule, err := ruleArg(args)
+	if err != nil {
+		return err
 	}
 
-	if err := classify.Save(path, rules); err != nil {
-		log.Fatalf("saving rules: %v", err)
+	if !rules.AddBreak(rule) {
+		fmt.Printf("%s is already a break\n", rule)
+		return nil
+	}
+
+	if err := classify.Save(path, *rules); err != nil {
+		return fmt.Errorf("saving rules: %w", err)
 	}
 
 	fmt.Printf("%s now counts as a break\n", rule)
+	return nil
 }
 
-func removeBreak(rules classify.Rules, path string, rule classify.Rule) {
-	if !rules.RemoveBreak(rule) {
-		fmt.Printf("%s is not a break rule, see: shiftly rules\n", rule)
-		return
+func removeBreak(rules *classify.Rules, path string, args []string) error {
+	rule, err := ruleArg(args)
+	if err != nil {
+		return err
 	}
 
-	if err := classify.Save(path, rules); err != nil {
-		log.Fatalf("saving rules: %v", err)
+	if !rules.RemoveBreak(rule) {
+		fmt.Printf("%s is not a break rule, see: shiftly rules\n", rule)
+		return nil
+	}
+
+	if err := classify.Save(path, *rules); err != nil {
+		return fmt.Errorf("saving rules: %w", err)
 	}
 
 	fmt.Printf("%s now counts as work\n", rule)
+	return nil
 }

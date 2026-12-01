@@ -28,6 +28,9 @@ shiftly week     # work time per day this week
 shiftly apps     # programs used today and how they count
 ```
 
+While `shiftly run` is open, you can type any other command into the same window,
+like `today` or `break Discord.exe`. Recording goes on in the background.
+
 ## Rules
 
 Everything counts as work unless a rule says it's a break.
