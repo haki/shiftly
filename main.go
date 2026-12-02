@@ -66,6 +66,8 @@ func usage() {
   rules          show the break rules
   break <text>   count a program or window title as a break
   work <text>    remove a break rule
+  hide <text>    delete a program or window title from all days and stop recording it
+  unhide <text>  record it again
 `)
 }
 
@@ -85,6 +87,10 @@ func do(cmd string, args []string, st *store.Store, rules *classify.Rules, rules
 		return addBreak(rules, rulesPath, args)
 	case "work":
 		return removeBreak(rules, rulesPath, args)
+	case "hide":
+		return hide(st, rules, rulesPath, args)
+	case "unhide":
+		return unhide(rules, rulesPath, args)
 	}
 
 	return errUsage

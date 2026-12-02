@@ -70,6 +70,12 @@ type model struct {
 	// undo is the last rule change, to take it back.
 	undo *change
 
+	// asked is the row x wants to delete, waiting for y.
+	asked *hideAsk
+
+	// hidden means the last sample matched a hide rule and was not saved.
+	hidden bool
+
 	last       activity.Sample
 	nextSample time.Time
 	now        time.Time
@@ -173,6 +179,21 @@ func (m model) updateKey(msg tea.KeyMsg) (model, tea.Cmd) {
 	// A message is about the last key only. Without it the hint for the selected row shows again.
 	m.status = ""
 
+	// Deleting can't be undone, so only y goes on and any other key cancels.
+	if m.asked != nil {
+		ask := *m.asked
+		m.asked = nil
+		switch msg.String() {
+		case "y":
+			m.hide(ask)
+		case "ctrl+c":
+			return m, tea.Quit
+		default:
+			m.status = "nothing deleted"
+		}
+		return m, nil
+	}
+
 	switch msg.String() {
 	case "q", "ctrl+c":
 		return m, tea.Quit
@@ -228,6 +249,9 @@ func (m model) updateKey(msg tea.KeyMsg) (model, tea.Cmd) {
 	case "u":
 		m.undoChange()
 
+	case "x":
+		m.askHide()
+
 	case "a":
 		// Start from the selected name, so a rule that catches too much is easy to narrow.
 		m.typing = true
@@ -274,11 +298,106 @@ func (m *model) record() {
 		return
 	}
 
+	// A hidden window is not saved at all, and its title is not even kept in memory.
+	m.hidden = m.rules.Hidden(s)
+	if m.hidden {
+		m.last = activity.Sample{Time: s.Time, Exe: s.Exe, Idle: s.Idle}
+		return
+	}
+
 	if err := m.cfg.Store.Append(s); err != nil {
 		m.failure = err.Error()
 	}
 
 	m.last = s
+}
+
+// hideAsk is a row the user wants deleted and not recorded again.
+type hideAsk struct {
+	name string
+	rule classify.Rule
+	// also are other rows today that the rule deletes too.
+	also []string
+}
+
+// askHide asks before deleting the selected row, since it can't be undone.
+func (m *model) askHide() {
+	if m.list == rulesList {
+		m.status = "x works on the programs list · r to go back"
+		return
+	}
+
+	a, ok := m.selectedApp()
+	if !ok {
+		m.status = "nothing to delete yet"
+		return
+	}
+
+	rule := a.BreakRule()
+	if a.IsSite() && rule.IsProgram() {
+		// A page named like "setup.exe" would hide the program instead.
+		m.status = fmt.Sprintf("%s looks like a program name, can't delete it by name", a.Name)
+		return
+	}
+
+	m.asked = &hideAsk{
+		name: a.Name,
+		rule: rule,
+		also: slices.DeleteFunc(m.matching(rule), func(n string) bool { return n == a.Name }),
+	}
+}
+
+// hide saves a hide rule, so the row is not recorded again, and then deletes its
+// samples from every day. The rule is saved first: if deleting fails, at least
+// nothing new is recorded.
+func (m *model) hide(ask hideAsk) {
+	r, err := classify.Load(m.cfg.RulesPath)
+	if err != nil {
+		m.failure = rulesError(err).Error()
+		return
+	}
+
+	if r.AddHide(ask.rule) {
+		if err := classify.Save(m.cfg.RulesPath, r); err != nil {
+			m.failure = fmt.Sprintf("saving rules: %v", err)
+			return
+		}
+	}
+
+	n, err := m.cfg.Store.Delete(ask.rule.Matches)
+	if err != nil {
+		m.failure = fmt.Sprintf("deleting records: %v", err)
+	}
+	// Past days changed on disk, so read them again.
+	m.days.reset()
+
+	sel := m.selection()
+	m.rules = r
+	m.refresh()
+	m.restore(sel)
+
+	if err == nil {
+		m.status = fmt.Sprintf("deleted %d records of %s · it won't be recorded again", n, shortName(ask.name))
+	}
+}
+
+// matching returns the names in today's list that rule matches, longest used first.
+func (m model) matching(rule classify.Rule) []string {
+	found := map[string]bool{}
+	for _, s := range m.samples {
+		if rule.Matches(s) {
+			found[report.Name(s)] = true
+		}
+	}
+
+	var names []string
+	for _, a := range m.apps {
+		if found[a.Name] {
+			names = append(names, a.Name)
+			delete(found, a.Name)
+		}
+	}
+	return names
 }
 
 // reloadRules reads the rules file, so changes from another window show up too.

@@ -57,9 +57,12 @@ func (m model) View() string {
 		fit(m.listView(inner, rows), rows, inner)
 
 	// Short, so "q quit" fits on a narrow window. The tabs show their own keys.
-	help := " ↑↓ move · a add rule · u undo · q quit"
-	if m.typing {
+	help := " ↑↓ move · a add rule · x delete · u undo · q quit"
+	switch {
+	case m.typing:
 		help = " enter add the rule · esc cancel"
+	case m.asked != nil:
+		help = " y delete · any other key cancels"
 	}
 
 	parts := []string{m.headerView()}
@@ -143,6 +146,24 @@ func (m model) hint() string {
 	return fmt.Sprintf("%s make %s a break · new rule: %s", key("b"), name, ruleText(r))
 }
 
+// askText asks before x deletes a row. It names everything the rule reaches, since
+// deleting can't be undone.
+func (m model) askText() string {
+	a := m.asked
+	what := shortName(a.name)
+	if a.rule.IsProgram() {
+		what = "all of " + string(a.rule)
+		if activity.IsBrowser(string(a.rule)) {
+			what += ", every page in it"
+		}
+	} else if len(a.also) > 0 {
+		what += " and " + nameList(a.also)
+	}
+
+	return errorStyle.Render(fmt.Sprintf("delete %s from all days and never record it?", what)) +
+		" " + accentStyle.Render("y") + dimStyle.Render(" yes · "+ruleText(a.rule))
+}
+
 // shortName cuts a long page title, so the rest of the line still fits.
 func shortName(name string) string {
 	return ansi.Truncate(name, nameWidth, "…")
@@ -193,7 +214,9 @@ func (m model) headerView() string {
 		k := m.rules.Kind(m.last)
 		parts = append(parts, dimStyle.Render("now"))
 
-		if k == activity.Away {
+		if m.hidden {
+			parts = append(parts, dimStyle.Render("hidden, not recorded"))
+		} else if k == activity.Away {
 			parts = append(parts, kindStyle(k).Render("away"))
 		} else {
 			name := ansi.Truncate(report.Name(m.last), 30, "…")
@@ -219,6 +242,8 @@ func (m model) statusView() string {
 	switch {
 	case m.typing:
 		return ansi.Truncate(" "+m.input.View()+"  "+m.typingHint(), m.width, "…")
+	case m.asked != nil:
+		return ansi.Truncate(" "+m.askText(), m.width, "…")
 	case m.failure != "":
 		return ansi.Truncate(errorStyle.Render(" "+m.failure), m.width, "…")
 	case m.status != "":

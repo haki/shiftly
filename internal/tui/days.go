@@ -44,6 +44,14 @@ func (c *dayCache) readToday(now time.Time) ([]activity.Sample, error) {
 	return s, err
 }
 
+// reset forgets every day read so far, for when saved samples were deleted.
+func (c *dayCache) reset() {
+	clear(c.past)
+	clear(c.stat)
+	c.statRules = ""
+	c.today, c.todayStat = nil, nil
+}
+
 // forget drops the days before oldest, so a screen left open for weeks does not keep
 // every day it ever showed.
 func (c *dayCache) forget(oldest time.Time) {

@@ -87,6 +87,22 @@ break: steam.exe, Netflix, Twitch, Discord.exe, Prime Video
 No input for 5 minutes counts as away. The rules are saved in `%AppData%\shiftly\rules.json`,
 but you don't need to open it.
 
+### Things that shouldn't be recorded
+
+Some windows don't belong in the log at all, like a private page. In `shiftly run`, select the
+row and press `x`: after you confirm with `y`, its records are deleted from every day and it is
+never recorded again. The same from the command line:
+
+```
+> shiftly hide Some Site
+deleted 12 records of Some Site, it won't be recorded again
+
+> shiftly unhide Some Site
+Some Site is recorded again
+```
+
+A hide rule matches the same way a break rule does: a program name or text in the window title.
+
 ## Use the window code in your project
 
 The `winapi` package works on its own:

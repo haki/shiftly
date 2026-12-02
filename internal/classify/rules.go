@@ -20,6 +20,8 @@ type Rules struct {
 	AwayAfterMinutes int `json:"away_after_minutes"`
 	// Break lists the windows that count as a break.
 	Break []Rule `json:"break"`
+	// Hide lists the windows that are never recorded, like private pages.
+	Hide []Rule `json:"hide,omitempty"`
 }
 
 // Default returns the rules used when there is no rules file yet.
@@ -61,6 +63,33 @@ func (r Rules) BreakRule(s activity.Sample) (Rule, bool) {
 	return "", false
 }
 
+// Hidden reports whether s matches a hide rule and must not be recorded.
+func (r Rules) Hidden(s activity.Sample) bool {
+	page := strings.ToLower(s.Page())
+	return slices.ContainsFunc(r.Hide, func(rr Rule) bool { return rr.matches(s.Exe, page) })
+}
+
+// AddHide adds a hide rule. It returns false if the rule is already there.
+func (r *Rules) AddHide(rule Rule) bool {
+	if indexOf(r.Hide, rule) >= 0 {
+		return false
+	}
+
+	r.Hide = append(r.Hide, rule)
+	return true
+}
+
+// RemoveHide removes a hide rule. It returns false if there was no such rule.
+func (r *Rules) RemoveHide(rule Rule) bool {
+	i := indexOf(r.Hide, rule)
+	if i < 0 {
+		return false
+	}
+
+	r.Hide = slices.Delete(r.Hide, i, i+1)
+	return true
+}
+
 // AddBreak adds a break rule. It returns false if the rule is already there.
 func (r *Rules) AddBreak(rule Rule) bool {
 	if r.find(rule) >= 0 {
@@ -83,7 +112,11 @@ func (r *Rules) RemoveBreak(rule Rule) bool {
 }
 
 func (r Rules) find(rule Rule) int {
-	return slices.IndexFunc(r.Break, func(b Rule) bool {
+	return indexOf(r.Break, rule)
+}
+
+func indexOf(rules []Rule, rule Rule) int {
+	return slices.IndexFunc(rules, func(b Rule) bool {
 		return strings.EqualFold(string(b), string(rule))
 	})
 }

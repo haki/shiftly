@@ -354,3 +354,52 @@ func TestUndoPutsRuleBackInPlace(t *testing.T) {
 		t.Errorf("rules after undo = %q, want %q", m.rules.Break, want)
 	}
 }
+
+func TestDeleteRow(t *testing.T) {
+	m := newTestModel(t, classify.Rules{AwayAfterMinutes: 5},
+		chrome("Page - Some Site"),
+		chrome("Page - Some Site"),
+		chrome("Go docs"),
+	)
+	if m.apps[0].Name != "Some Site" {
+		t.Fatalf("first row = %q, want Some Site", m.apps[0].Name)
+	}
+
+	// Any key but y cancels.
+	m = key(m, "x")
+	m = key(m, "n")
+	if len(m.apps) != 2 || len(m.rules.Hide) != 0 {
+		t.Fatalf("after x n: %d rows, hide %q, want nothing deleted", len(m.apps), m.rules.Hide)
+	}
+
+	m = key(m, "x")
+	if got := ansi.Strip(m.statusView()); !strings.Contains(got, "delete Some Site from all days") {
+		t.Errorf("status = %q, want the question", got)
+	}
+	m = key(m, "y")
+
+	if len(m.apps) != 1 || m.apps[0].Name != "Go docs" {
+		t.Errorf("after x y: rows %+v, want only Go docs", m.apps)
+	}
+	saved, err := classify.Load(m.cfg.RulesPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(saved.Hide, []classify.Rule{"Some Site"}) {
+		t.Errorf("saved hide = %q, want [Some Site]", saved.Hide)
+	}
+
+	// The next time the site is open, nothing is saved.
+	m.cfg.Sample = func() (activity.Sample, error) {
+		s := chrome("Other page - Some Site")
+		s.Time = time.Now()
+		return s, nil
+	}
+	m = tickOnce(m)
+	if !m.hidden || len(m.samples) != 1 {
+		t.Errorf("after a hidden tick: hidden %v, %d samples, want true and 1", m.hidden, len(m.samples))
+	}
+	if strings.Contains(m.last.Title, "Some Site") {
+		t.Errorf("last title %q is kept in memory", m.last.Title)
+	}
+}

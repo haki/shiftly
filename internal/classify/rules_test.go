@@ -204,3 +204,28 @@ func TestBreakRule(t *testing.T) {
 		}
 	}
 }
+
+func TestHidden(t *testing.T) {
+	r := classify.Rules{AwayAfterMinutes: 5}
+	if !r.AddHide("Some Site") || r.AddHide("some site") {
+		t.Fatal("AddHide must add a rule once, case ignored")
+	}
+
+	tests := []struct {
+		s    activity.Sample
+		want bool
+	}{
+		{activity.Sample{Exe: "brave.exe", Title: "Page - Some Site - Brave"}, true},
+		{activity.Sample{Exe: "brave.exe", Title: "Other - Brave"}, false},
+		{activity.Sample{Exe: "Code.exe", Title: "main.go"}, false},
+	}
+	for _, test := range tests {
+		if got := r.Hidden(test.s); got != test.want {
+			t.Errorf("Hidden(%q) = %v, want %v", test.s.Title, got, test.want)
+		}
+	}
+
+	if !r.RemoveHide("SOME SITE") || len(r.Hide) != 0 {
+		t.Errorf("RemoveHide left %v", r.Hide)
+	}
+}

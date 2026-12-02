@@ -76,3 +76,39 @@ func TestDayWithoutFile(t *testing.T) {
 		t.Fatalf("Day: want 0 items, got %d", len(got))
 	}
 }
+
+func TestDelete(t *testing.T) {
+	dir := t.TempDir()
+	st := store.New(dir)
+	day1 := time.Date(2026, 11, 29, 9, 0, 0, 0, time.Local)
+	day2 := day1.AddDate(0, 0, 1)
+
+	for _, s := range []activity.Sample{
+		{Time: day1, Exe: "Code.exe", Title: "main.go"},
+		{Time: day1.Add(time.Minute), Exe: "secret.exe"},
+		{Time: day2, Exe: "secret.exe"},
+		{Time: day2.Add(time.Minute), Exe: "Code.exe", Title: "store.go"},
+	} {
+		if err := st.Append(s); err != nil {
+			t.Fatalf("Append: %v", err)
+		}
+	}
+
+	n, err := st.Delete(func(s activity.Sample) bool { return s.Exe == "secret.exe" })
+	if err != nil {
+		t.Fatalf("Delete: %v", err)
+	}
+	if n != 2 {
+		t.Errorf("Delete removed %d samples, want 2", n)
+	}
+
+	for _, day := range []time.Time{day1, day2} {
+		got, err := st.Day(day)
+		if err != nil {
+			t.Fatalf("Day: %v", err)
+		}
+		if len(got) != 1 || got[0].Exe != "Code.exe" {
+			t.Errorf("Day(%s) = %+v, want only Code.exe", day.Format(time.DateOnly), got)
+		}
+	}
+}
